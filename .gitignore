@@ -1,0 +1,29 @@
+cat > .gitignore << 'EOF'
+# Archivos compilados
+target/
+*.class
+*.war
+*.war.original
+
+# Archivos de configuración con credenciales
+application.properties
+!application-example.properties
+
+# Logs
+*.log
+logs/
+
+# Archivos de IDE NetBeans
+nbproject/
+nb-configuration.xml
+*.swp
+*.lock
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Variables de entorno locales
+.env
+.env.local
+EOF
