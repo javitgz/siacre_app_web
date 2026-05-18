@@ -26,8 +26,11 @@ public class AuthFilter implements Filter {
 
         String uri = req.getRequestURI();
         
-        // Permitir acceso a login, logout y recursos estáticos
-        if (uri.contains("/login") || uri.contains("/logout") || uri.contains("/resources/")) {
+        // Permitir acceso a login, logout, recursos estáticos y APIs REST
+        if (uri.contains("/login") || 
+            uri.contains("/logout") || 
+            uri.contains("/resources/") ||
+            uri.contains("/api/")) {
             chain.doFilter(request, response);
             return;
         }
