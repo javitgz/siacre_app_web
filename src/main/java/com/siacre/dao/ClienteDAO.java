@@ -13,24 +13,25 @@ import java.util.List;
 
 /**
  * Data Access Object para la tabla de clientes
+ *
  * @author Javier R. Tamayo
  */
 public class ClienteDAO {
-    
+
     // Registrar Cliente con Solicitud de Crédito (Transacción)
     public boolean registrarClienteConCredito(Cliente cliente, SolicitudCredito solicitud) {
         Connection con = null;
         PreparedStatement psCliente = null;
         PreparedStatement psCredito = null;
         ResultSet rs = null;
-        
+
         String sqlCliente = "INSERT INTO clientes (tipo_documento, documento, nombres, apellidos, correo, telefono, id_usuario) VALUES (?,?,?,?,?,?,?)";
         String sqlCredito = "INSERT INTO solicitudCredito (monto, datos_evaluacion, puntaje_score, estado, id_cliente) VALUES (?,?,?,?,?)";
-        
+
         try {
             con = Conexion.conectar();
             con.setAutoCommit(false); // Iniciamos transacción
-            
+
             // 1. Insertar Cliente
             psCliente = con.prepareStatement(sqlCliente, Statement.RETURN_GENERATED_KEYS);
             psCliente.setString(1, cliente.getTipo_documento());
@@ -40,14 +41,14 @@ public class ClienteDAO {
             psCliente.setString(5, cliente.getCorreo());
             psCliente.setString(6, cliente.getTelefono());
             psCliente.setInt(7, cliente.getId_usuario());
-            
+
             int filasCliente = psCliente.executeUpdate();
-            
+
             if (filasCliente > 0) {
                 rs = psCliente.getGeneratedKeys();
                 if (rs.next()) {
                     int idGenerado = rs.getInt(1);
-                    
+
                     // 2. Insertar Solicitud de Crédito
                     psCredito = con.prepareStatement(sqlCredito);
                     psCredito.setDouble(1, solicitud.getMonto());
@@ -58,13 +59,15 @@ public class ClienteDAO {
                     psCredito.executeUpdate();
                 }
             }
-            
+
             con.commit(); // Confirmamos transacción
             return true;
-            
+
         } catch (SQLException e) {
             try {
-                if (con != null) con.rollback(); // Revertimos cambios
+                if (con != null) {
+                    con.rollback(); // Revertimos cambios
+                }
             } catch (SQLException ex) {
                 System.out.println("Error en Rollback: " + ex.getMessage());
             }
@@ -72,22 +75,40 @@ public class ClienteDAO {
             return false;
         } finally {
             // Cerrar recursos
-            try { if (rs != null) rs.close(); } catch (SQLException e) {}
-            try { if (psCliente != null) psCliente.close(); } catch (SQLException e) {}
-            try { if (psCredito != null) psCredito.close(); } catch (SQLException e) {}
-            try { if (con != null) con.close(); } catch (SQLException e) {}
+            try {
+                if (rs != null) {
+                    rs.close();
+                }
+            } catch (SQLException e) {
+            }
+            try {
+                if (psCliente != null) {
+                    psCliente.close();
+                }
+            } catch (SQLException e) {
+            }
+            try {
+                if (psCredito != null) {
+                    psCredito.close();
+                }
+            } catch (SQLException e) {
+            }
+            try {
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+            }
         }
     }
-    
+
     // READ - Listar todos los clientes
     public List<Cliente> listar() {
         List<Cliente> lista = new ArrayList<>();
         String sql = "SELECT * FROM clientes";
-        
-        try (Connection con = Conexion.conectar();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery(sql)) {
-            
+
+        try (Connection con = Conexion.conectar(); Statement st = con.createStatement(); ResultSet rs = st.executeQuery(sql)) {
+
             while (rs.next()) {
                 Cliente c = new Cliente();
                 c.setId(rs.getInt("id"));
@@ -105,16 +126,15 @@ public class ClienteDAO {
         }
         return lista;
     }
-    
+
     // READ - Obtener cliente por ID
     public Cliente obtenerPorId(int id) {
         String sql = "SELECT * FROM clientes WHERE id = ?";
-        try (Connection con = Conexion.conectar();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            
+        try (Connection con = Conexion.conectar(); PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, id);
             ResultSet rs = ps.executeQuery();
-            
+
             if (rs.next()) {
                 Cliente c = new Cliente();
                 c.setId(rs.getInt("id"));
@@ -132,13 +152,12 @@ public class ClienteDAO {
         }
         return null;
     }
-    
+
     // UPDATE - Editar cliente
     public boolean editar(Cliente c) {
         String sql = "UPDATE clientes SET tipo_documento=?, documento=?, nombres=?, apellidos=?, correo=?, telefono=? WHERE id=?";
-        try (Connection con = Conexion.conectar();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            
+        try (Connection con = Conexion.conectar(); PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setString(1, c.getTipo_documento());
             ps.setInt(2, c.getDocumento());
             ps.setString(3, c.getNombres());
@@ -146,25 +165,69 @@ public class ClienteDAO {
             ps.setString(5, c.getCorreo());
             ps.setString(6, c.getTelefono());
             ps.setInt(7, c.getId());
-            
+
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             System.out.println("Error al editar cliente: " + e.getMessage());
             return false;
         }
     }
-    
+
     // DELETE - Eliminar cliente
+    // DELETE - Eliminar cliente y su solicitud de crédito
     public boolean eliminar(int id) {
-        String sql = "DELETE FROM clientes WHERE id=?";
-        try (Connection con = Conexion.conectar();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            
-            ps.setInt(1, id);
-            return ps.executeUpdate() > 0;
+        Connection con = null;
+        PreparedStatement psSolicitud = null;
+        PreparedStatement psCliente = null;
+
+        try {
+            con = Conexion.conectar();
+            con.setAutoCommit(false);
+
+            // 1. Eliminar solicitud de crédito asociada
+            String sqlSolicitud = "DELETE FROM solicitudCredito WHERE id_cliente = ?";
+            psSolicitud = con.prepareStatement(sqlSolicitud);
+            psSolicitud.setInt(1, id);
+            psSolicitud.executeUpdate();
+
+            // 2. Eliminar cliente
+            String sqlCliente = "DELETE FROM clientes WHERE id = ?";
+            psCliente = con.prepareStatement(sqlCliente);
+            psCliente.setInt(1, id);
+            int filas = psCliente.executeUpdate();
+
+            con.commit();
+            return filas > 0;
+
         } catch (SQLException e) {
+            try {
+                if (con != null) {
+                    con.rollback();
+                }
+            } catch (SQLException ex) {
+            }
             System.out.println("Error al eliminar cliente: " + e.getMessage());
             return false;
+        } finally {
+            try {
+                if (psSolicitud != null) {
+                    psSolicitud.close();
+                }
+            } catch (SQLException e) {
+            }
+            try {
+                if (psCliente != null) {
+                    psCliente.close();
+                }
+            } catch (SQLException e) {
+            }
+            try {
+                if (con != null) {
+                    con.close();
+                }
+            } catch (SQLException e) {
+            }
         }
     }
+
 }

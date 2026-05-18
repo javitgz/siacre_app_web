@@ -28,18 +28,29 @@ public class UsuarioController {
 
     @PostMapping("/guardar")
     public String guardarUsuario(@ModelAttribute Usuario usuario) {
+        boolean exito;
         if (usuario.getId() == 0) {
-            usuarioDAO.crear(usuario);
+            exito = usuarioDAO.crear(usuario);
         } else {
-            usuarioDAO.editar(usuario);
+            exito = usuarioDAO.editar(usuario);
         }
         return "redirect:/usuarios";
     }
 
     @GetMapping("/editar/{id}")
     public String mostrarFormularioEditar(@PathVariable int id, Model model) {
+        System.out.println("=== EDITAR USUARIO - ID recibido: " + id);
+
         Usuario usuario = usuarioDAO.obtenerPorId(id);
+
+        if (usuario == null) {
+            System.out.println("ERROR: Usuario no encontrado con ID: " + id);
+            return "redirect:/usuarios?error=Usuario+no+encontrado";
+        }
+
+        System.out.println("Usuario a editar - ID: " + usuario.getId() + ", Nombre: " + usuario.getNombres());
         model.addAttribute("usuario", usuario);
+
         return "usuarios/formulario";
     }
 

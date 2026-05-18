@@ -26,12 +26,13 @@ public class LoginController {
                                 Model model) {
         Usuario user = usuarioDAO.validar(correo, clave);
         if (user != null) {
-            user.setClave(null); // No guardar contraseña en sesión
+            user.setClave(null); // No guarda contraseña en sesión
             session.setAttribute("usuario", user);
+            session.setAttribute("toast", "¡Bienvenido " + user.getNombres() + "!");
+            session.setAttribute("toastType", "success");
             return "redirect:/usuarios";
         } else {
-            model.addAttribute("error", "Credenciales inválidas");
-            return "login";
+            return "redirect:/login?error=Credenciales+invalidas";
         }
     }
 
